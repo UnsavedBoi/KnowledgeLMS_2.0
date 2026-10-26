@@ -1,126 +1,227 @@
-================================================================
-  KnowledgeLMS_2.0 — Library Management System
-  Manipal University Jaipur | RDBMS + Java OOP Mini Project
-================================================================
+# 📚 KnowledgeLMS_2.0 — Library Management System
 
-── PROJECT STRUCTURE ──────────────────────────────────────────
+> A console + JavaFX desktop Library Management System built on a relational MySQL database and Java OOP.
+> Developed as an RDBMS Laboratory mini-project at **Manipal University Jaipur**.
 
-  KnowledgeLMS/
-  └── src/
-      └── knowledgelms/
-          ├── Main.java                  ← Entry point / Console UI
-          ├── model/
-          │   ├── Issuable.java          ← Interface  (OOP)
-          │   ├── Member.java            ← Base class (Encapsulation)
-          │   ├── StudentMember.java     ← Subclass   (Inheritance)
-          │   ├── FacultyMember.java     ← Subclass   (Inheritance)
-          │   ├── Book.java
-          │   ├── Librarian.java
-          │   └── Transaction.java
-          ├── dao/
-          │   ├── BookDAO.java           ← SQL for Books table
-          │   ├── MemberDAO.java         ← SQL for Members table
-          │   └── TransactionDAO.java    ← SQL for Transactions table
-          ├── service/
-          │   └── LibraryService.java   ← Business logic + Exception handling
-          └── util/
-              ├── DBConnection.java      ← JDBC Singleton
-              └── ConsoleUtil.java       ← Console I/O helpers
+[![Java](https://img.shields.io/badge/Java-JDK%2026-orange)](https://www.oracle.com/java/)
+[![MySQL](https://img.shields.io/badge/MySQL-8.x-blue)](https://www.mysql.com/)
+[![JavaFX](https://img.shields.io/badge/JavaFX-26-green)](https://openjfx.io/)
+[![License](https://img.shields.io/badge/License-Academic-lightgrey)]()
 
-── OOP CONCEPTS DEMONSTRATED ──────────────────────────────────
+---
 
-  ✔ Encapsulation   — All model classes use private fields + getters/setters
-  ✔ Inheritance     — StudentMember and FacultyMember extend Member
-  ✔ Interface       — Issuable interface with getBorrowLimit() / getMemberType()
-  ✔ Exception Handling — try-catch in all DAO methods; RuntimeException wrapping
-                          in service layer; startup DB connection check in Main
+## ✨ Features
 
-── FEATURES ───────────────────────────────────────────────────
+- 📚 **Book Management** — add books, view catalogue, search by title/author/ISBN
+- 👤 **Member Management** — register members, update details, view borrow history
+- 🔄 **Issue / Return** — issue with borrow-limit & availability checks; return with auto fine (Rs. 2/day)
+- 📊 **Reports** — full catalogue, member list, transaction history, overdue books
+- 🔐 **Login** — Email + SHA-256 password, 3-attempt limit, role-based access (librarian / student)
+- 🔑 **Edit My Account** — change own email/password (with current-password confirmation)
+- 🖥️ **Dual UI** — console (Main.java) and JavaFX desktop (MainApp.java)
 
-  📚 Book Management    — Add books, view catalogue, search by title/author/ISBN
-  👤 Member Management  — Register members, update details, view borrow history
-  🔄 Issue / Return     — Issue books with borrow-limit & availability checks
-                          Return books with automatic fine calculation (Rs.2/day)
-  📊 Reports            — Full catalogue, member list, transaction history, overdue
+---
 
-── SETUP INSTRUCTIONS ─────────────────────────────────────────
+## 🧰 Tech Stack
 
-  STEP 1 — Run the SQL script
-    Open MySQL Workbench (or any MySQL client) and run:
-      Library_Management_System.sql
-    This creates the KnowledgeLMS_2.0 database with all tables and sample data.
+| Layer | Technology |
+|---|---|
+| Language | Java (JDK 26) |
+| Database | MySQL 8.x |
+| JDBC Driver | mysql-connector-j |
+| Desktop UI | JavaFX SDK 26 (FXML + CSS) |
+| Build/IDE | IntelliJ IDEA / javac |
+| Concepts | RDBMS, JDBC, OOP, SHA-256 |
 
-  STEP 2 — Add MySQL JDBC Driver
-    Download: mysql-connector-j-8.x.x.jar
-    From    : https://dev.mysql.com/downloads/connector/j/
+---
 
-    In IntelliJ IDEA:
-      File → Project Structure → Libraries → + → Java → select the JAR
+## 📁 Project Structure
 
-    In VS Code:
-      Add the JAR path to your .classpath / pom.xml
+```
+KnowledgeLMS/
+├── .gitignore
+├── BUILD_AND_RUN.md
+├── DEVELOPER_HANDBOOK.html
+├── DEVELOPER_HANDBOOK.pdf
+├── KnowledgeLMS_Login_Migration.sql   # login upgrade migration
+├── Launch_KnowledgeLMS.bat            # JavaFX launcher
+├── Library_Management_System.sql       # full DB setup + seed + queries
+├── MANIFEST.MF
+├── README.md
+└── src/
+    └── knowledgelms/
+        ├── Main.java                  # console entry point / UI
+        ├── MainApp.java               # JavaFX entry point
+        ├── controller/                # FXML controllers
+        │   ├── AccountController.java
+        │   ├── BookController.java
+        │   ├── LibrarianController.java
+        │   ├── LoginController.java
+        │   ├── MainController.java
+        │   ├── MemberController.java
+        │   ├── ReportsController.java
+        │   └── TransactionController.java
+        ├── dao/                       # SQL access layer
+        │   ├── AuthDAO.java
+        │   ├── BookDAO.java
+        │   ├── CategoryDAO.java
+        │   ├── LibrarianDAO.java
+        │   ├── MemberDAO.java
+        │   └── TransactionDAO.java
+        ├── model/                     # entities (OOP)
+        │   ├── Book.java
+        │   ├── FacultyMember.java
+        │   ├── Issuable.java          # interface
+        │   ├── Librarian.java
+        │   ├── LoggedInUser.java
+        │   ├── Member.java            # base class
+        │   ├── StudentMember.java     # subclass
+        │   └── Transaction.java
+        ├── service/
+        │   └── LibraryService.java    # business logic
+        ├── util/
+        │   ├── ConsoleUtil.java
+        │   └── DBConnection.java      # JDBC singleton
+        └── view/                      # FXML + CSS
+            ├── *.fxml
+            └── style.css
+```
 
-  STEP 3 — Update DB credentials
-    Open:  src/knowledgelms/util/DBConnection.java
-    Edit:  private static final String PASSWORD = "root";
-           (change "root" to your MySQL password)
+---
 
-  STEP 4 — Compile and Run
-    From the src/ directory:
+## 🗄️ Database Schema
 
-      javac -cp .;mysql-connector-j-8.x.x.jar knowledgelms/Main.java knowledgelms/**/*.java
-      java  -cp .;mysql-connector-j-8.x.x.jar knowledgelms.Main
+Database: **`KnowledgeLMS_2.0`** — 5 core tables.
 
-    On Linux/macOS use : instead of ; in the classpath:
-      javac -cp .:mysql-connector-j-8.x.x.jar ...
+| Table | Key Columns | Purpose |
+|---|---|---|
+| `Categories` | `CategoryID` (PK), `CategoryName` (UNIQUE), `Description` | Book categories |
+| `Books` | `BookID` (PK), `Title`, `Author`, `Publisher`, `ISBN` (UNIQUE), `CategoryID` (FK), `TotalCopies`, `AvailableCopies` | Book catalogue |
+| `Members` | `MemberID` (PK), `FullName`, `Email` (UNIQUE), `Phone` (UNIQUE), `Address`, `MembershipDate`, `MembershipType`, `PasswordHash` | Student members |
+| `Librarians` | `LibrarianID` (PK), `FullName`, `Email` (UNIQUE), `Phone` (UNIQUE), `Role`, `JoinDate`, `PasswordHash` | Library staff |
+| `Transactions` | `TransactionID` (PK), `MemberID` (FK), `BookID` (FK), `LibrarianID` (FK), `IssueDate`, `DueDate`, `ReturnDate`, `FineAmount`, `Status`, `Remarks` | Issue/return records |
 
-    In IntelliJ IDEA:
-      Right-click Main.java → Run 'Main.main()'
+**Constraints used:** `PRIMARY KEY`, `AUTO_INCREMENT`, `NOT NULL`, `UNIQUE`, `CHECK`, `FOREIGN KEY` (`ON DELETE RESTRICT/SET NULL`, `ON UPDATE CASCADE`).
 
-── DATABASE CONNECTION ─────────────────────────────────────────
+---
 
-  URL      : jdbc:mysql://localhost:3306/KnowledgeLMS_2.0
-  User     : root
-  Password : (your MySQL password)
+## 🧠 SQL Concepts Demonstrated
 
-================================================================
+### `Library_Management_System.sql` (full setup)
 
-── LOGIN (added in this version) ──────────────────────────────
+**DDL — Database & Tables**
+- `CREATE DATABASE IF NOT EXISTS`, `USE`, `CREATE TABLE`
+- Inline & table-level constraints (PK, FK, UNIQUE, CHECK, NOT NULL)
+- `ALTER TABLE ... ADD COLUMN` (Remarks, ProfilePhoto, JoinDate)
+- `CREATE INDEX` (title, author, member, status)
 
-  The program asks for Email + Password before showing the main menu.
-  Works for students / members AND library staff (librarians).
-  3 wrong attempts = access denied and the program exits.
-  Passwords are stored as SHA-256 hashes in the PasswordHash column.
+**DML**
+- `INSERT INTO ... VALUES` (categories, books, librarians, members, transactions)
+- `UPDATE ... SET ... WHERE` (phone update, overdue fine apply)
+- Safe `DELETE` example (commented to preserve referential integrity)
 
-  Compile (CMD, from the src folder - wildcards, so no file list needed):
-    javac -cp ".;mysql-connector-j-26.7.0.jar" knowledgelms\*.java knowledgelms\util\*.java knowledgelms\model\*.java knowledgelms\dao\*.java knowledgelms\service\*.java
-  Run:
-    java -cp ".;mysql-connector-j-26.7.0.jar" knowledgelms.Main
+**Views (`CREATE OR REPLACE VIEW`)**
+- `vw_ActiveIssues` — issued/overdue books with member & book info
+- `vw_BookAvailability` — availability summary
+- `vw_OverdueFines` — overdue books with auto-calculated fine (Rs. 2/day via `DATEDIFF`)
+- `vw_TransactionHistory` — complete transaction history
 
-  Existing database?  Run KnowledgeLMS_Login_Migration.sql once.
-  New database?       Run Library_Management_System.sql.
+**DQL — 15 SELECT Queries**
+- `SELECT ... FROM ... LEFT/INNER JOIN ... ON`
+- `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY`
+- Aggregate functions: `COUNT`, `SUM`, `AVG`, `MAX`, `MIN`
+- Subqueries (`WHERE MemberID IN (SELECT ...)`)
+- `LIKE` pattern matching, `DATEDIFF`, `* 2.00` fine calculation
+- `LEFT JOIN ... IS NULL` (books never issued)
 
-── EDIT MY ACCOUNT (main menu option 6) ───────────────────────
+**Cleanup**
+- Commented `DROP VIEW` / `DROP TABLE` / `DROP DATABASE` statements
 
-  Any logged-in student or staff member can change their OWN
-  email and password. Both actions ask for the current password.
-    - Email must be a valid address and unique across ALL members AND librarians.
-    - New password: minimum 6 characters, typed twice, must differ from the old one.
-  No SQL change was needed for this feature (Email / PasswordHash already exist).
+### `KnowledgeLMS_Login_Migration.sql` (upgrade script)
 
-── MEMBER MANAGEMENT: STUDENT vs STAFF ────────────────────────
+- `information_schema.COLUMNS` lookups to check column existence
+- Dynamic SQL: `IF(...)`, `PREPARE stmt FROM @sql`, `EXECUTE stmt`, `DEALLOCATE PREPARE`
+- Idempotent `ALTER TABLE ... ADD COLUMN ... IF missing`
+- `MODIFY COLUMN` to collapse membership types to `Student` only
+- Conditional `UPDATE ... WHERE PasswordHash IS NULL` (never overwrites existing passwords)
+- `SET SQL_SAFE_UPDATES = 0/1`
+- Verification `SELECT`s (counts of NULL passwords, column nullability)
 
-  Staff (librarians) see:   View all / Search / Add new member /
-                            Update member details / View member borrow history
-  Students (every non-librarian account) see:
-                            View all / Search / Update your member details
-  "Update your member details" edits ONLY the logged-in student's own
-  record (the ID comes from the login session - it is never typed).
+---
 
-── MEMBERSHIP TYPES (Student-only) ────────────────────────────
+## 🧩 OOP Concepts Demonstrated
 
-  Every member is a "Student" - the only membership type. Staff are Librarians.
-  The loan period is the same for everyone: 14 days (LibraryService.LOAN_DAYS).
-  "Add new member" no longer asks for a type; the service always sets Student.
-  Existing database?  Run KnowledgeLMS_Student_Only_Migration.sql once (safe to re-run).
-  New database?       Library_Management_System.sql already creates the Student-only version.
+- **Encapsulation** — private fields + getters/setters in all model classes
+- **Inheritance** — `StudentMember`, `FacultyMember` extend `Member`
+- **Interface** — `Issuable` (`getBorrowLimit()`, `getMemberType()`) implemented by Member subclasses
+- **Exception Handling** — try-catch in DAO/service layers; startup DB connection check in `Main`
+
+---
+
+## 🔐 Login & Roles
+
+- Login = **Email + Password** (SHA-256 hash stored in `PasswordHash`).
+- 3 wrong attempts → access denied.
+- **Librarians** (Head Librarian / Senior Staff / Staff / Assistant) → full management menus.
+- **Students** → limited menus (view/search/update own details).
+- Any logged-in user can change **own email/password** (Edit My Account).
+
+Demo credentials (from seed data): `anita.sharma@muj.ac.in` / `anita2001` (Head Librarian), `parth.tripathi@muj.ac.in` / `parth2509` (Student).
+
+---
+
+## ⚙️ Setup
+
+### 1. Create the database
+Run in MySQL client:
+```sql
+-- new database
+SOURCE Library_Management_System.sql;
+-- OR upgrade existing
+SOURCE KnowledgeLMS_Login_Migration.sql;
+```
+
+### 2. Add MySQL JDBC driver
+Download `mysql-connector-j` and add the JAR to your classpath / IntelliJ Libraries.
+
+### 3. Update credentials
+Edit `src/knowledgelms/util/DBConnection.java`:
+```java
+private static final String PASSWORD = "root";  // your MySQL password
+```
+
+### 4. Compile & run (console)
+```bash
+# from src/
+javac -cp ".;mysql-connector-j-26.7.0.jar" knowledgelms\*.java knowledgelms\util\*.java knowledgelms\model\*.java knowledgelms\dao\*.java knowledgelms\service\*.java
+java  -cp ".;mysql-connector-j-26.7.0.jar" knowledgelms.Main
+```
+On Linux/macOS use `:` instead of `;` in the classpath.
+
+### 5. Run (JavaFX desktop)
+Double-click `Launch_KnowledgeLMS.bat` (requires JDK 26 + JavaFX SDK 26 + MySQL connector).
+
+---
+
+## 📊 Database Connection
+
+| Setting | Value |
+|---|---|
+| URL | `jdbc:mysql://localhost:3306/KnowledgeLMS_2.0` |
+| User | `root` |
+| Password | (your MySQL password) |
+
+---
+
+## 📝 Notes
+
+- Membership is **Student-only**; staff are Librarians. Loan period = 14 days for everyone (`LibraryService.LOAN_DAYS`).
+- `out/`, `.idea/`, `*.class`, `*.jar` are git-ignored (build artifacts).
+- The package is `knowledgelms` (lowercase) with entry point `knowledgelms.MainApp`.
+
+---
+
+## 👤 Author
+
+**Parth Tripathi** — Reg. No. 2502052160 | Section O4 | Semester 3rd
+Manipal University Jaipur — RDBMS Laboratory
