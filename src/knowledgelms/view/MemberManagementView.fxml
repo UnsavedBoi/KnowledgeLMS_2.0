@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="knowledgelms.controller.MemberController" spacing="10" styleClass="page">
+    <Label text="Member Management" styleClass="page-title"/>
+    <Separator/>
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField" promptText="Search by name, email, phone..." prefWidth="300"/>
+        <Button text="Search" onAction="#handleSearch"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="addMemberButton" text="+ Add Member" onAction="#handleAdd"/>
+        <Button fx:id="updateMemberButton" text="Update Member" onAction="#handleUpdate"/>
+        <Button fx:id="historyButton" text="History" onAction="#handleHistory"/>
+    </HBox>
+    <TableView fx:id="memberTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="idCol" text="ID" prefWidth="50"/>
+            <TableColumn fx:id="nameCol" text="Name" prefWidth="180"/>
+            <TableColumn fx:id="typeCol" text="Type" prefWidth="100"/>
+            <TableColumn fx:id="emailCol" text="Email" prefWidth="200"/>
+            <TableColumn fx:id="phoneCol" text="Phone" prefWidth="120"/>
+        </columns>
+        <placeholder><Label text="No members found."/></placeholder>
+    </TableView>
+</VBox>

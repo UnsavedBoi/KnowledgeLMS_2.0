@@ -1,0 +1,1044 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;line-height:1.45;margin:40px;color:#222}
+h1,h2,h3{color:#0b4f8a}
+table{border-collapse:collapse;width:100%;margin:12px 0}
+th,td{border:1px solid #ccc;padding:6px 8px}
+th{background:#f0f4ff}
+code,pre{background:#f6f8fa;padding:2px 4px}
+pre{padding:10px;overflow:auto}
+blockquote{border-left:4px solid #ddd;padding-left:12px;color:#555}
+</style></head><body><h1>KnowledgeLMS 2.0 Developer Handbook</h1>
+<p>Reverse-engineered on 2026-10-05 from:</p>
+<ul>
+<li>Source tree: <code>src/knowledgelms/**</code></li>
+<li><code>README.txt</code></li>
+<li>IntelliJ module files</li>
+<li>Live MySQL database <code>KnowledgeLMS_2.0</code> schema, views, procedures, constraints</li>
+</ul>
+<blockquote>
+<p>Security note: the checked-in source contains a hard-coded DB password. Use environment variables / secrets in any real deployment and rotate the exposed password.</p>
+</blockquote>
+<h2>1.1 Latest UI/role changes (2026-10-06)</h2>
+<ul>
+<li>Student/member main menu now shows only Book Management, Member Management, Issue/Return Books, Edit My Account, and Exit.</li>
+<li>Student/member users no longer see Reports or Librarian Management.</li>
+<li>Reports remain available to staff/librarian accounts.</li>
+<li>Librarian Management is restricted to <code>Head Librarian</code> and <code>Senior Staff</code>.</li>
+<li>Inside Librarian Management, allowed users can: View all librarians, Search librarians, Add a librarian, and Delete a librarian.</li>
+<li>Main-menu numbering is now generated dynamically so options stay sequential for each role.</li>
+</ul>
+<h2>1.2 Latest transaction/book menu rules (2026-10-07)</h2>
+<ul>
+<li>Student Book Management hides Add new book and Delete a book; only View all books and Search books remain.</li>
+<li>Staff/Head Librarian/Senior Staff/Assistant Book Management remains unchanged.</li>
+<li>Student Issue/Return Books: option 1 is “Issue a book from a librarian” and still asks Member ID, Book ID, and Librarian ID.</li>
+<li>Head Librarian Issue/Return Books hides Issue and Return options.</li>
+<li>Senior Staff/Staff/Assistant Issue/Return Books hides Return a book.</li>
+<li>Student “View all active issues” now shows only the logged-in student’s active/unreturned issues and prints “no active issues” when empty.</li>
+<li>Option 4 now treats overdue/returned-overdue records correctly: students see their own overdue records; staff see overdue records across all students.</li>
+</ul>
+<h2>1. Product summary</h2>
+<p>KnowledgeLMS 2.0 is a console-based Library Management System for Manipal University Jaipur. It supports:</p>
+<ul>
+<li>Login for members/students and librarians</li>
+<li>Book catalogue management</li>
+<li>Member management</li>
+<li>Librarian management</li>
+<li>Issue/return workflow with due dates and overdue fines</li>
+<li>Reports for books, members, transactions, and overdue items</li>
+<li>Self-service email/password changes</li>
+</ul>
+<p>Runtime stack:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Technology</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Language</td>
+<td>Java</td>
+</tr>
+<tr>
+<td>UI</td>
+<td>Console / terminal with ANSI styling</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>MySQL 8.x, InnoDB</td>
+</tr>
+<tr>
+<td>DB access</td>
+<td>JDBC (<code>mysql-connector-j-26.7.0</code>)</td>
+</tr>
+<tr>
+<td>IDE</td>
+<td>IntelliJ IDEA project (<code>.iml</code>, <code>.idea</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>2. Repository layout</h2>
+<pre><code class="language-text">KnowledgeLMS/
+├── .idea/
+├── out/production/KnowledgeLMS/        # compiled classes
+├── src/
+│   └── knowledgelms/
+│       ├── Main.java             # console entry point / UI controller
+│       ├── dao/
+│       │   ├── AuthDAO.java
+│       │   ├── BookDAO.java
+│       │   ├── CategoryDAO.java
+│       │   ├── LibrarianDAO.java
+│       │   ├── MemberDAO.java
+│       │   └── TransactionDAO.java
+│       ├── model/
+│       │   ├── Book.java
+│       │   ├── FacultyMember.java
+│       │   ├── Issuable.java
+│       │   ├── Librarian.java
+│       │   ├── LoggedInUser.java
+│       │   ├── Member.java
+│       │   ├── StudentMember.java
+│       │   └── Transaction.java
+│       ├── service/
+│       │   └── LibraryService.java
+│       └── util/
+│           ├── ConsoleUtil.java
+│           └── DBConnection.java
+├── KnowledgeLMS.iml
+└── README.txt
+</code></pre>
+<p>Notable artifact: <code>src/knowledgelms/{model,dao,service,util}</code> is an empty stray directory created by a bad brace expansion/mkdir command.</p>
+<hr />
+<h2>3. Build and run</h2>
+<h3>Prerequisites</h3>
+<ul>
+<li>JDK configured in IntelliJ (<code>project-jdk-name="26"</code> in <code>.idea/misc.xml</code>)</li>
+<li>MySQL Server running on <code>localhost:3306</code></li>
+<li>Database <code>KnowledgeLMS_2.0</code> created</li>
+<li>MySQL Connector/J jar available (project references <code>mysql-connector-j-26.7.0</code>)</li>
+</ul>
+<h3>IntelliJ</h3>
+<ol>
+<li>Open <code>KnowledgeLMS</code> as the project/module</li>
+<li>Ensure <code>mysql-connector-j-26.7.0</code> library is attached</li>
+<li>Run <code>knowledgelms.Main</code></li>
+</ol>
+<h3>CLI from <code>src/</code></h3>
+<p>Update the jar path if different:</p>
+<pre><code class="language-powershell">javac -cp &quot;.;C:/path/to/mysql-connector-j-26.7.0.jar&quot; `
+  knowledgelms\*.java knowledgelms\util\*.java knowledgelms\model\*.java knowledgelms\dao\*.java knowledgelms\service\*.java
+
+java -cp &quot;.;C:/path/to/mysql-connector-j-26.7.0.jar&quot; knowledgelms.Main
+</code></pre>
+<p>DB connection settings are in <code>src/knowledgelms/util/DBConnection.java</code>:</p>
+<pre><code class="language-java">URL  = jdbc:mysql://localhost:3306/KnowledgeLMS_2.0?...
+USER = root
+PASSWORD = &lt;hard-coded&gt;
+</code></pre>
+<hr />
+<h2>4. Architecture</h2>
+<pre><code class="language-text">Main.java (console UI)
+  └─ LibraryService
+       ├─ BookDAO        ─┐
+       ├─ MemberDAO       │
+       ├─ TransactionDAO  ├─ DBConnection singleton ─&gt; MySQL
+       ├─ CategoryDAO     │
+       ├─ LibrarianDAO    │
+       └─ AuthDAO        ─┘
+</code></pre>
+<h3>Layers</h3>
+<ul>
+<li><code>Main</code>: collects input, prints tables, controls navigation.</li>
+<li><code>LibraryService</code>: business rules, authorization checks in UI layer, exception translation, result string conventions.</li>
+<li><code>DAO</code>: SQL statements and JDBC mapping only.</li>
+<li><code>DBConnection</code>: lazily opens one static JDBC <code>Connection</code>.</li>
+<li><code>ConsoleUtil</code>: input helpers and ANSI formatting.</li>
+</ul>
+<hr />
+<h2>5. Domain model</h2>
+<h3><code>Member</code></h3>
+<p>Base class for borrowers. Current production rule: every member is a <code>Student</code>.</p>
+<p>Fields:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>memberId</code></td>
+<td><code>int</code></td>
+</tr>
+<tr>
+<td><code>fullName</code></td>
+<td><code>String</code></td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td><code>String</code></td>
+</tr>
+<tr>
+<td><code>phone</code></td>
+<td><code>String</code></td>
+</tr>
+<tr>
+<td><code>address</code></td>
+<td><code>String</code></td>
+</tr>
+<tr>
+<td><code>membershipDate</code></td>
+<td><code>String</code></td>
+</tr>
+<tr>
+<td><code>membershipType</code></td>
+<td><code>String</code></td>
+</tr>
+</tbody>
+</table>
+<p>Borrowing:</p>
+<ul>
+<li><code>Member.getBorrowLimit()</code> returns <code>3</code></li>
+<li><code>StudentMember.getBorrowLimit()</code> returns <code>3</code></li>
+<li><code>FacultyMember.getBorrowLimit()</code> returns <code>6</code> but is inconsistent with current student-only DB constraint</li>
+</ul>
+<h3><code>Book</code></h3>
+<p>Fields:</p>
+<p><code>bookId</code>, <code>title</code>, <code>author</code>, <code>publisher</code>, <code>isbn</code>, <code>categoryName</code>, <code>totalCopies</code>, <code>availableCopies</code></p>
+<p>Availability rule:</p>
+<pre><code class="language-java">book.isAvailable() == availableCopies &gt; 0
+</code></pre>
+<h3><code>Librarian</code></h3>
+<p>Fields:</p>
+<p><code>librarianId</code>, <code>fullName</code>, <code>email</code>, <code>phone</code>, <code>role</code>, <code>joinDate</code></p>
+<p>Roles allowed by DB:</p>
+<ul>
+<li><code>Head Librarian</code></li>
+<li><code>Senior Staff</code></li>
+<li><code>Staff</code></li>
+<li><code>Assistant</code></li>
+</ul>
+<h3><code>Transaction</code></h3>
+<p>Fields:</p>
+<p><code>transactionId</code>, <code>memberId</code>, <code>bookId</code>, <code>librarianId</code>, <code>memberName</code>, <code>bookTitle</code>, <code>librarianName</code>, <code>issueDate</code>, <code>dueDate</code>, <code>returnDate</code>, <code>fineAmount</code>, <code>status</code>, <code>remarks</code></p>
+<h3><code>LoggedInUser</code></h3>
+<p>Immutable session snapshot. <code>isLibrarian()</code> distinguishes staff accounts from member accounts.</p>
+<hr />
+<h2>6. Database schema</h2>
+<p>Schema extracted live from MySQL.</p>
+<h3>Tables</h3>
+<h4><code>categories</code></h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CategoryID</code></td>
+<td><code>int</code></td>
+<td>PK, auto increment</td>
+</tr>
+<tr>
+<td><code>CategoryName</code></td>
+<td><code>varchar(100)</code></td>
+<td>UNIQUE NOT NULL</td>
+</tr>
+<tr>
+<td><code>Description</code></td>
+<td><code>varchar(255)</code></td>
+<td>nullable</td>
+</tr>
+</tbody>
+</table>
+<h4><code>books</code></h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BookID</code></td>
+<td><code>int</code></td>
+<td>PK, auto increment</td>
+</tr>
+<tr>
+<td><code>Title</code></td>
+<td><code>varchar(200)</code></td>
+<td>NOT NULL, indexed</td>
+</tr>
+<tr>
+<td><code>Author</code></td>
+<td><code>varchar(150)</code></td>
+<td>NOT NULL, indexed</td>
+</tr>
+<tr>
+<td><code>Publisher</code></td>
+<td><code>varchar(150)</code></td>
+<td>nullable</td>
+</tr>
+<tr>
+<td><code>ISBN</code></td>
+<td><code>varchar(20)</code></td>
+<td>UNIQUE NOT NULL</td>
+</tr>
+<tr>
+<td><code>CategoryID</code></td>
+<td><code>int</code></td>
+<td>FK -&gt; <code>categories.CategoryID</code>, ON DELETE SET NULL</td>
+</tr>
+<tr>
+<td><code>TotalCopies</code></td>
+<td><code>int</code></td>
+<td>CHECK <code>&gt;= 0</code></td>
+</tr>
+<tr>
+<td><code>AvailableCopies</code></td>
+<td><code>int</code></td>
+<td>CHECK <code>&gt;= 0</code></td>
+</tr>
+</tbody>
+</table>
+<h4><code>members</code></h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MemberID</code></td>
+<td><code>int</code></td>
+<td>PK, auto increment</td>
+</tr>
+<tr>
+<td><code>FullName</code></td>
+<td><code>varchar(150)</code></td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>Email</code></td>
+<td><code>varchar(150)</code></td>
+<td>UNIQUE NOT NULL</td>
+</tr>
+<tr>
+<td><code>Phone</code></td>
+<td><code>varchar(15)</code></td>
+<td>UNIQUE NOT NULL</td>
+</tr>
+<tr>
+<td><code>Address</code></td>
+<td><code>varchar(255)</code></td>
+<td>nullable</td>
+</tr>
+<tr>
+<td><code>MembershipDate</code></td>
+<td><code>date</code></td>
+<td>default <code>curdate()</code></td>
+</tr>
+<tr>
+<td><code>MembershipType</code></td>
+<td><code>varchar(50)</code></td>
+<td>DB checks require <code>Student</code> in current setup</td>
+</tr>
+<tr>
+<td><code>ProfilePhoto</code></td>
+<td><code>varchar(255)</code></td>
+<td>nullable, currently unused by Java</td>
+</tr>
+<tr>
+<td><code>PasswordSalt</code></td>
+<td><code>char(16)</code></td>
+<td>nullable, currently unused by Java DAO</td>
+</tr>
+<tr>
+<td><code>PasswordHash</code></td>
+<td><code>char(64)</code></td>
+<td>NOT NULL</td>
+</tr>
+</tbody>
+</table>
+<p>DB check constraints are unusual:</p>
+<pre><code class="language-sql">CHECK (MembershipType IN ('Standard','Premium','Student','Senior'))
+CHECK (MembershipType = 'Student')
+</code></pre>
+<p>So only <code>Student</code> is currently allowed.</p>
+<h4><code>librarians</code></h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LibrarianID</code></td>
+<td><code>int</code></td>
+<td>PK, auto increment</td>
+</tr>
+<tr>
+<td><code>FullName</code></td>
+<td><code>varchar(150)</code></td>
+<td>NOT NULL</td>
+</tr>
+<tr>
+<td><code>Email</code></td>
+<td><code>varchar(150)</code></td>
+<td>UNIQUE NOT NULL</td>
+</tr>
+<tr>
+<td><code>Phone</code></td>
+<td><code>varchar(15)</code></td>
+<td>UNIQUE NOT NULL</td>
+</tr>
+<tr>
+<td><code>Role</code></td>
+<td><code>varchar(80)</code></td>
+<td>default <code>Staff</code>, CHECK one of 4 roles</td>
+</tr>
+<tr>
+<td><code>JoinDate</code></td>
+<td><code>date</code></td>
+<td>nullable</td>
+</tr>
+<tr>
+<td><code>PasswordSalt</code></td>
+<td><code>char(16)</code></td>
+<td>nullable, unused by Java DAO</td>
+</tr>
+<tr>
+<td><code>PasswordHash</code></td>
+<td><code>char(64)</code></td>
+<td>NOT NULL</td>
+</tr>
+</tbody>
+</table>
+<h4><code>transactions</code></h4>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TransactionID</code></td>
+<td><code>int</code></td>
+<td>PK, auto increment</td>
+</tr>
+<tr>
+<td><code>MemberID</code></td>
+<td><code>int</code></td>
+<td>FK -&gt; <code>members</code>, RESTRICT delete</td>
+</tr>
+<tr>
+<td><code>BookID</code></td>
+<td><code>int</code></td>
+<td>FK -&gt; <code>books</code>, RESTRICT delete</td>
+</tr>
+<tr>
+<td><code>LibrarianID</code></td>
+<td><code>int</code></td>
+<td>FK -&gt; <code>librarians</code>, RESTRICT delete</td>
+</tr>
+<tr>
+<td><code>IssueDate</code></td>
+<td><code>date</code></td>
+<td>default <code>curdate()</code></td>
+</tr>
+<tr>
+<td><code>DueDate</code></td>
+<td><code>date</code></td>
+<td>CHECK <code>DueDate &gt;= IssueDate</code></td>
+</tr>
+<tr>
+<td><code>ReturnDate</code></td>
+<td><code>date</code></td>
+<td>nullable, CHECK <code>ReturnDate &gt;= IssueDate</code> when set</td>
+</tr>
+<tr>
+<td><code>FineAmount</code></td>
+<td><code>decimal(8,2)</code></td>
+<td>default <code>0.00</code>, CHECK <code>&gt;= 0</code></td>
+</tr>
+<tr>
+<td><code>Status</code></td>
+<td><code>varchar(20)</code></td>
+<td>default <code>Issued</code>, CHECK in <code>Issued</code>,<code>Returned</code>,<code>Overdue</code></td>
+</tr>
+<tr>
+<td><code>Remarks</code></td>
+<td><code>varchar(255)</code></td>
+<td>nullable</td>
+</tr>
+</tbody>
+</table>
+<h3>Views</h3>
+<table>
+<thead>
+<tr>
+<th>View</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vw_activeissues</code></td>
+<td>Active issued/overdue transactions joined with member/book/librarian</td>
+</tr>
+<tr>
+<td><code>vw_bookavailability</code></td>
+<td>Book availability per category, including issued copies</td>
+</tr>
+<tr>
+<td><code>vw_overduefines</code></td>
+<td>Overdue transactions and calculated fine</td>
+</tr>
+<tr>
+<td><code>vw_transactionhistory</code></td>
+<td>Full transaction history joined with member/book/librarian</td>
+</tr>
+</tbody>
+</table>
+<p>Important finding: <code>vw_overduefines</code> filters:</p>
+<pre><code class="language-sql">Status = 'Overdue' AND ReturnDate IS NULL
+</code></pre>
+<p>But normal application flow keeps unreturned transactions as <code>Issued</code>; <code>Overdue</code> is mainly set during return when the book is late. Also live count showed <code>OverdueStatusUnreturned = 0</code>. Therefore this view likely misses real overdue loans unless some external job updates <code>Status</code>.</p>
+<h3>Stored procedures</h3>
+<h4><code>sp_SetMemberPassword(IN p_email, IN p_plain)</code></h4>
+<pre><code class="language-sql">v_salt = SUBSTRING(SHA2(UUID(), 256), 1, 16);
+UPDATE Members
+SET PasswordSalt = v_salt,
+    PasswordHash = SHA2(CONCAT(v_salt, p_plain), 256)
+WHERE Email = p_email;
+</code></pre>
+<h4><code>sp_SetLibrarianPassword(IN p_email, IN p_plain)</code></h4>
+<p>Same pattern for <code>Librarians</code>.</p>
+<p>Important finding: the Java <code>AuthDAO</code> does <strong>not</strong> use <code>PasswordSalt</code>; it compares with unsalted <code>SHA2(?, 256)</code>. Accounts created/updated through these DB procedures cannot be authenticated by the current Java code unless the salt is empty/ignored. Accounts created through Java may not be compatible with salt-aware verification.</p>
+<hr />
+<h2>7. Authentication flow</h2>
+<ol>
+<li><code>Main.loginScreen()</code> asks for email/password, max 3 attempts.</li>
+<li><code>LibraryService.login()</code> delegates to <code>AuthDAO.authenticate()</code>.</li>
+<li><code>AuthDAO</code> first checks <code>Members</code>, then <code>Librarians</code>.</li>
+<li>Password check:</li>
+</ol>
+<pre><code class="language-sql">PasswordHash = SHA2(?, 256)
+</code></pre>
+<ol>
+<li>On success, <code>LoggedInUser</code> is stored in <code>Main.currentUser</code>.</li>
+</ol>
+<p>No session persistence. No lockout beyond process exit. No salted hashing in Java despite DB columns/procs.</p>
+<hr />
+<h2>8. Service/DAO API map</h2>
+<h3>Authentication</h3>
+<table>
+<thead>
+<tr>
+<th>Use case</th>
+<th>Service</th>
+<th>DAO</th>
+<th>SQL behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Login</td>
+<td><code>LibraryService.login</code></td>
+<td><code>AuthDAO.authenticate</code></td>
+<td>Find member/librarian by email and password hash</td>
+</tr>
+<tr>
+<td>Verify current password</td>
+<td><code>changeEmail/changePassword</code></td>
+<td><code>AuthDAO.verifyPassword</code></td>
+<td>Fixed SQL by user type</td>
+</tr>
+<tr>
+<td>Check email uniqueness</td>
+<td><code>changeEmail</code></td>
+<td><code>AuthDAO.isEmailTaken</code></td>
+<td>Count across Members + Librarians</td>
+</tr>
+<tr>
+<td>Change email</td>
+<td><code>changeEmail</code></td>
+<td><code>AuthDAO.updateEmail</code></td>
+<td>Update Members/Librarians</td>
+</tr>
+<tr>
+<td>Change password</td>
+<td><code>changePassword</code></td>
+<td><code>AuthDAO.updatePassword</code></td>
+<td>Update PasswordHash with unsalted SHA2</td>
+</tr>
+</tbody>
+</table>
+<h3>Books</h3>
+<table>
+<thead>
+<tr>
+<th>Use case</th>
+<th>Service</th>
+<th>DAO</th>
+<th>SQL behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List books</td>
+<td><code>getAllBooks</code></td>
+<td><code>BookDAO.getAllBooks</code></td>
+<td>Join categories, order by category/title</td>
+</tr>
+<tr>
+<td>Search books</td>
+<td><code>searchBooks</code></td>
+<td><code>BookDAO.searchBooks</code></td>
+<td>LIKE on title/author/ISBN</td>
+</tr>
+<tr>
+<td>Get book</td>
+<td><code>getBookById</code></td>
+<td><code>BookDAO.getBookById</code></td>
+<td>Fetch by PK</td>
+</tr>
+<tr>
+<td>Add book</td>
+<td><code>addBook</code></td>
+<td><code>BookDAO.addBook</code></td>
+<td>Insert; duplicate ISBN returns <code>DUPLICATE_ISBN</code></td>
+</tr>
+<tr>
+<td>Delete book</td>
+<td><code>deleteBook</code></td>
+<td><code>BookDAO.deleteBook</code></td>
+<td>Block if unreturned transactions exist</td>
+</tr>
+<tr>
+<td>Issue decrement</td>
+<td>internal</td>
+<td><code>BookDAO.decrementAvailable</code></td>
+<td><code>AvailableCopies - 1</code> if <code>&gt; 0</code></td>
+</tr>
+<tr>
+<td>Return increment</td>
+<td>internal</td>
+<td><code>BookDAO.incrementAvailable</code></td>
+<td><code>AvailableCopies + 1</code> if <code>&lt; TotalCopies</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Categories</h3>
+<table>
+<thead>
+<tr>
+<th>Use case</th>
+<th>Service</th>
+<th>DAO</th>
+<th>SQL behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List categories</td>
+<td><code>getAllCategories</code></td>
+<td><code>CategoryDAO.getAllCategories</code></td>
+<td>Map ID -&gt; name</td>
+</tr>
+<tr>
+<td>Add category</td>
+<td><code>addCategory</code></td>
+<td><code>CategoryDAO.addCategory</code></td>
+<td>Insert and return generated ID</td>
+</tr>
+</tbody>
+</table>
+<h3>Members</h3>
+<table>
+<thead>
+<tr>
+<th>Use case</th>
+<th>Service</th>
+<th>DAO</th>
+<th>SQL behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List members</td>
+<td><code>getAllMembers</code></td>
+<td><code>MemberDAO.getAllMembers</code></td>
+<td>All ordered by name</td>
+</tr>
+<tr>
+<td>Search members</td>
+<td><code>searchMembers</code></td>
+<td><code>MemberDAO.searchMembers</code></td>
+<td>LIKE on name/email/phone</td>
+</tr>
+<tr>
+<td>Get member</td>
+<td><code>getMemberById</code></td>
+<td><code>MemberDAO.getMemberById</code></td>
+<td>Fetch by PK</td>
+</tr>
+<tr>
+<td>Add member</td>
+<td><code>addMember</code></td>
+<td><code>MemberDAO.addMember</code></td>
+<td>Forces <code>MembershipType = Student</code></td>
+</tr>
+<tr>
+<td>Update member</td>
+<td><code>updateMember</code></td>
+<td><code>MemberDAO.updateMember</code></td>
+<td>Full update by ID</td>
+</tr>
+<tr>
+<td>Active issue count</td>
+<td>internal</td>
+<td><code>MemberDAO.activeIssueCount</code></td>
+<td>Count unreturned transactions</td>
+</tr>
+</tbody>
+</table>
+<h3>Librarians</h3>
+<table>
+<thead>
+<tr>
+<th>Use case</th>
+<th>Service</th>
+<th>DAO</th>
+<th>SQL behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List librarians</td>
+<td><code>getAllLibrarians</code></td>
+<td><code>LibrarianDAO.getAllLibrarians</code></td>
+<td>Custom role ordering</td>
+</tr>
+<tr>
+<td>Get librarian</td>
+<td><code>getLibrarianById</code></td>
+<td><code>LibrarianDAO.getLibrarianById</code></td>
+<td>Fetch by PK</td>
+</tr>
+<tr>
+<td>Add librarian</td>
+<td><code>addLibrarian</code></td>
+<td><code>LibrarianDAO.addLibrarian</code></td>
+<td>Insert with Role and hash</td>
+</tr>
+<tr>
+<td>Delete librarian</td>
+<td><code>deleteLibrarian</code></td>
+<td><code>LibrarianDAO.deleteLibrarian</code></td>
+<td>Block if transactions reference them</td>
+</tr>
+</tbody>
+</table>
+<h3>Transactions</h3>
+<table>
+<thead>
+<tr>
+<th>Use case</th>
+<th>Service</th>
+<th>DAO</th>
+<th>SQL behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issue book</td>
+<td><code>issueBook</code></td>
+<td><code>TransactionDAO.issueBook</code></td>
+<td>Insert transaction with due date</td>
+</tr>
+<tr>
+<td>Return book</td>
+<td><code>returnBook</code></td>
+<td><code>TransactionDAO.returnBook</code></td>
+<td>Set return date, fine, status</td>
+</tr>
+<tr>
+<td>Active issues</td>
+<td><code>getActiveTransactions</code></td>
+<td><code>TransactionDAO.getActiveTransactions</code></td>
+<td><code>ReturnDate IS NULL</code></td>
+</tr>
+<tr>
+<td>Overdue</td>
+<td><code>getOverdueTransactions</code></td>
+<td><code>TransactionDAO.getOverdueTransactions</code></td>
+<td>Only <code>Status='Overdue'</code></td>
+</tr>
+<tr>
+<td>Member history</td>
+<td><code>getMemberHistory</code></td>
+<td><code>TransactionDAO.getMemberHistory</code></td>
+<td>By member, newest first</td>
+</tr>
+<tr>
+<td>Full history</td>
+<td><code>getAllTransactions</code></td>
+<td><code>TransactionDAO.getAllTransactions</code></td>
+<td>Newest first</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>9. Business rules</h2>
+<h3>Issue flow</h3>
+<p><code>LibraryService.issueBook(memberId, bookId, librarianId)</code>:</p>
+<ol>
+<li>Load member; if missing return <code>NOT_FOUND</code></li>
+<li>Load book; if missing return <code>NOT_FOUND</code></li>
+<li>If <code>book.isAvailable()</code> is false return <code>UNAVAILABLE</code></li>
+<li>Count active issues; if <code>&gt;= member.getBorrowLimit()</code> return <code>LIMIT</code></li>
+<li>Insert transaction with <code>IssueDate=CURRENT_DATE</code>, <code>DueDate=CURRENT_DATE + 14 days</code>, <code>Status='Issued'</code></li>
+<li>Decrement available copies</li>
+</ol>
+<p>Result codes: <code>OK</code>, <code>NOT_FOUND</code>, <code>UNAVAILABLE</code>, <code>LIMIT</code></p>
+<p>Actual borrow limit is effectively <code>3</code> for current student-only membership.</p>
+<h3>Return flow</h3>
+<p><code>LibraryService.returnBook(transactionId, bookId)</code>:</p>
+<ol>
+<li>Load transaction where unreturned</li>
+<li>Compute days overdue based on Java current date minus <code>DueDate</code></li>
+<li>Fine = <code>daysOverdue * Rs.2</code>, capped at Rs.500</li>
+<li>Update <code>ReturnDate=CURRENT_DATE</code>, <code>FineAmount</code>, <code>Status='Returned'</code> or <code>'Overdue'</code></li>
+<li>Increment book availability</li>
+</ol>
+<p>Return is not transaction-safe: the transaction update and book availability update are separate JDBC operations.</p>
+<h3>Deletion guards</h3>
+<ul>
+<li>Book deletion blocked when any unreturned transaction exists</li>
+<li>Librarian deletion blocked when any transaction references the librarian</li>
+</ul>
+<h3>Account rules</h3>
+<ul>
+<li>Email must match regex and be unique across members + librarians</li>
+<li>Password minimum length: <code>LibraryService.MIN_PASSWORD_LENGTH = 6</code></li>
+<li>New password must differ from current</li>
+</ul>
+<hr />
+<h2>10. Error-handling conventions</h2>
+<p>DAO methods throw <code>SQLException</code>.<br />
+Service wraps them in <code>RuntimeException</code> with context.<br />
+Some service methods translate duplicate errors:</p>
+<pre><code class="language-java">if (e.getMessage().contains(&quot;Duplicate entry&quot;)) return &quot;DUPLICATE&quot;;
+</code></pre>
+<p>UI maps result strings to messages:</p>
+<pre><code class="language-java">case &quot;OK&quot; -&gt; success(...)
+case &quot;DUPLICATE&quot; -&gt; error(...)
+default -&gt; generic error
+</code></pre>
+<p>This works, but it hides exceptions from callers and makes programmatic testing difficult.</p>
+<hr />
+<h2>11. Security / correctness findings</h2>
+<ol>
+<li><strong>Hard-coded credentials</strong> in <code>DBConnection.java</code>.</li>
+<li><strong>Java password hashing ignores <code>PasswordSalt</code></strong> while DB procs use salted SHA-256.</li>
+<li><strong>No JDBC transaction boundaries</strong> around multi-step issue/return workflows.</li>
+<li><strong><code>returnBook(transactionId, bookId)</code> trusts caller-provided <code>bookId</code></strong> and does not verify it equals the transaction's <code>BookID</code>.</li>
+<li><strong>Return date/fine uses Java <code>System.currentTimeMillis()</code></strong> rather than DB <code>CURRENT_DATE</code>, so client clock skew matters.</li>
+<li><strong><code>TransactionDAO.getOverdueTransactions()</code> uses <code>Status='Overdue'</code></strong> while issue flow never sets <code>Overdue</code> proactively.</li>
+<li><strong><code>vw_overduefines</code> is likely ineffective</strong> for unreturned overdue loans because it assumes <code>Status='Overdue'</code> and <code>ReturnDate IS NULL</code>.</li>
+<li><strong><code>Main</code> exposes Librarian Management menu to every logged-in user</strong> even though README/spec implies role separation.</li>
+<li><strong><code>Member.updateMember()</code> updates <code>MembershipType</code></strong>, even though the current product rule is Student-only.</li>
+<li><strong><code>FacultyMember</code> sets membership type <code>Premium</code></strong>, conflicting with current student-only constraint.</li>
+<li><strong>Singleton JDBC connection</strong> is not pooled and is not a safe pattern for concurrent apps.</li>
+<li><strong><code>ConsoleUtil.readPassword()</code></strong> falls back to visible input inside IDE consoles.</li>
+<li><strong><code>MemberDAO.updateMember()</code> updates email directly</strong>, bypassing the stricter self-service email validation flow.</li>
+<li><strong>Active issue counts and borrow limits</strong> are enforced only in Java; no DB unique/constraint prevents race-condition over-issue.</li>
+</ol>
+<hr />
+<h2>12. Suggested improvements</h2>
+<h3>High priority</h3>
+<ul>
+<li>Move DB credentials to config/environment variables</li>
+<li>Use salted password hashing consistently, preferably BCrypt/Argon2 instead of SHA-256</li>
+<li>Wrap issue/return in SQL transactions:</li>
+<li>start transaction</li>
+<li>validate member/book</li>
+<li>lock book row</li>
+<li>insert transaction</li>
+<li>decrement availability</li>
+<li>commit</li>
+<li>Verify <code>bookId</code> in return against transaction</li>
+<li>Add scheduled/DB-generated overdue status or compute overdue from <code>DueDate &lt; CURRENT_DATE</code></li>
+<li>Fix/replace <code>vw_overduefines</code></li>
+</ul>
+<h3>Medium priority</h3>
+<ul>
+<li>Role-gate librarian management in <code>Main</code></li>
+<li>Remove or archive <code>FacultyMember</code> if not supported</li>
+<li>Use <code>LocalDate</code> instead of <code>String</code> for dates in models</li>
+<li>Use <code>BigDecimal</code> for money in Java models</li>
+<li>Replace <code>RuntimeException</code> wrapping with a small domain exception hierarchy</li>
+<li>Add connection pool (HikariCP)</li>
+</ul>
+<h3>Low priority</h3>
+<ul>
+<li>Add tests around service-level rules with an embedded/test DB</li>
+<li>Add seed SQL/migration scripts to repo</li>
+<li>Remove compiled <code>out/</code> folder from source control if accidental</li>
+<li>Delete stray empty <code>src/knowledgelms/{model,dao,service,util}</code> directory</li>
+</ul>
+<hr />
+<h2>13. Manual test checklist</h2>
+<h3>Login</h3>
+<ul>
+<li>[ ] Valid member can log in</li>
+<li>[ ] Valid librarian can log in</li>
+<li>[ ] Wrong password fails up to 3 attempts</li>
+<li>[ ] Member password created by DB <code>sp_SetMemberPassword</code> currently fails in Java (salt mismatch)</li>
+</ul>
+<h3>Books</h3>
+<ul>
+<li>[ ] Add book with unique ISBN succeeds</li>
+<li>[ ] Duplicate ISBN returns friendly error</li>
+<li>[ ] Search by ISBN/title/author returns expected rows</li>
+<li>[ ] Delete issued book is blocked</li>
+</ul>
+<h3>Members</h3>
+<ul>
+<li>[ ] Add member succeeds with unique email/phone</li>
+<li>[ ] Duplicate email/phone returns friendly error</li>
+<li>[ ] Student can update own details only</li>
+<li>[ ] Librarian can update any member</li>
+</ul>
+<h3>Issue/return</h3>
+<ul>
+<li>[ ] Issue succeeds and decreases available copies</li>
+<li>[ ] Issue fails when unavailable</li>
+<li>[ ] Issue fails at borrow limit</li>
+<li>[ ] Return succeeds and increases available copies</li>
+<li>[ ] Late return creates fine</li>
+<li>[ ] Return with mismatched <code>bookId</code> currently is not validated</li>
+</ul>
+<h3>Reports</h3>
+<ul>
+<li>[ ] Full catalogue lists all books</li>
+<li>[ ] Active issues list unreturned transactions</li>
+<li>[ ] Overdue report behavior matches expectation after status model is fixed</li>
+</ul>
+<hr />
+<h2>14. Extension guide</h2>
+<h3>Add a new table/entity</h3>
+<ol>
+<li>Add table/migration SQL</li>
+<li>Add model class in <code>knowledgelms.model</code></li>
+<li>Add DAO in <code>knowledgelms.dao</code></li>
+<li>Inject DAO into <code>LibraryService</code></li>
+<li>Add service methods with <code>SQLException -&gt; result/error</code> mapping</li>
+<li>Wire menu in <code>Main</code></li>
+</ol>
+<h3>Add a new business rule for issuing</h3>
+<p>Put the rule in <code>LibraryService.issueBook</code>, not in DAO.<br />
+Return stable result codes and document them.</p>
+<h3>Change schema</h3>
+<p>This repo lacks migration files; keep a <code>db/migrations</code> folder and record exact DDL changes.</p>
+<hr />
+<h2>15. Live database snapshot</h2>
+<p>Approximate table counts at extraction time:</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th style="text-align: right;">Rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>books</code></td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr>
+<td><code>categories</code></td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr>
+<td><code>librarians</code></td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td><code>members</code></td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr>
+<td><code>transactions</code></td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr>
+<td>active unreturned transactions</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>unreturned transactions currently flagged <code>Overdue</code></td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>16. Glossary</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ISBN</td>
+<td>Unique book identifier</td>
+</tr>
+<tr>
+<td>Transaction</td>
+<td>One issue/return record</td>
+</tr>
+<tr>
+<td>Active transaction</td>
+<td><code>ReturnDate IS NULL</code></td>
+</tr>
+<tr>
+<td>Overdue</td>
+<td>Past <code>DueDate</code> and unreturned</td>
+</tr>
+<tr>
+<td>Fine</td>
+<td>Rs.2/day late, capped at Rs.500</td>
+</tr>
+<tr>
+<td>DAO</td>
+<td>Data Access Object</td>
+</tr>
+<tr>
+<td>CRUD</td>
+<td>Create, Read, Update, Delete</td>
+</tr>
+</tbody>
+</table></body></html>

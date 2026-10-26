@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="knowledgelms.controller.BookController" spacing="10" styleClass="page">
+    <Label text="Book Management" styleClass="page-title"/>
+    <Separator/>
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField" promptText="Search by title, author, ISBN..." prefWidth="300"/>
+        <Button text="Search" onAction="#handleSearch"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="addButton" text="+ Add Book" onAction="#handleAdd"/>
+        <Button fx:id="deleteButton" text="Delete Book" onAction="#handleDelete"/>
+    </HBox>
+    <TableView fx:id="bookTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="idCol" text="ID" prefWidth="50"/>
+            <TableColumn fx:id="titleCol" text="Title" prefWidth="250"/>
+            <TableColumn fx:id="authorCol" text="Author" prefWidth="180"/>
+            <TableColumn fx:id="categoryCol" text="Category" prefWidth="120"/>
+            <TableColumn fx:id="availCol" text="Available" prefWidth="80"/>
+        </columns>
+        <placeholder><Label text="No books found."/></placeholder>
+    </TableView>
+</VBox>

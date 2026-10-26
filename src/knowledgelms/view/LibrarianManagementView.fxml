@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="knowledgelms.controller.LibrarianController" spacing="10" styleClass="page">
+    <Label text="Librarian Management" styleClass="page-title"/>
+    <Separator/>
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField" promptText="Search librarians..." prefWidth="300"/>
+        <Button text="Search" onAction="#handleSearch"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="+ Add Librarian" onAction="#handleAdd"/>
+        <Button text="Delete Librarian" onAction="#handleDelete"/>
+    </HBox>
+    <TableView fx:id="librarianTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="idCol" text="ID" prefWidth="50"/>
+            <TableColumn fx:id="nameCol" text="Name" prefWidth="180"/>
+            <TableColumn fx:id="roleCol" text="Role" prefWidth="150"/>
+            <TableColumn fx:id="emailCol" text="Email" prefWidth="220"/>
+        </columns>
+        <placeholder><Label text="No librarians found."/></placeholder>
+    </TableView>
+</VBox>

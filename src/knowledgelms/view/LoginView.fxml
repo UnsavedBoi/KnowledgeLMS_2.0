@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="knowledgelms.controller.LoginController"
+      alignment="CENTER" spacing="16"
+      styleClass="root">
+
+    <Label text="KnowledgeLMS 2.0" styleClass="app-title"/>
+    <Label text="Library Management System" styleClass="app-subtitle"/>
+
+    <Region prefHeight="10"/>
+
+    <Label text="Sign in with your MUJ email and password." styleClass="info-label"/>
+
+    <TextField fx:id="emailField" promptText="Email" prefWidth="280"/>
+    <PasswordField fx:id="passwordField" promptText="Password" prefWidth="280"/>
+
+    <Button fx:id="loginButton" text="Login" onAction="#handleLogin" prefWidth="280"/>
+
+    <Label fx:id="errorLabel" textFill="RED" styleClass="error-label" visible="false"/>
+
+</VBox>

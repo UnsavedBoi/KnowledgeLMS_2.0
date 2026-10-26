@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="knowledgelms.controller.ReportsController" spacing="10" styleClass="page">
+    <Label text="Reports" styleClass="page-title"/>
+    <Separator/>
+    <HBox spacing="10">
+        <Button text="All Books" onAction="#showAllBooks"/>
+        <Button text="All Members" onAction="#showAllMembers"/>
+        <Button text="All Transactions" onAction="#showAllTransactions"/>
+        <Button text="Overdue" onAction="#showOverdue"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="📥 Export CSV" onAction="#exportCsv"/>
+    </HBox>
+    <TableView fx:id="reportTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="col1" text="ID" prefWidth="50"/>
+            <TableColumn fx:id="col2" text="Name / Title" prefWidth="220"/>
+            <TableColumn fx:id="col3" text="Info" prefWidth="180"/>
+            <TableColumn fx:id="col4" text="Extra" prefWidth="150"/>
+            <TableColumn fx:id="col5" text="Status / Fine" prefWidth="120"/>
+        </columns>
+        <placeholder><Label text="Select a report."/></placeholder>
+    </TableView>
+</VBox>

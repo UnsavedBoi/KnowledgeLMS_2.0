@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="knowledgelms.controller.MainController">
+
+    <top>
+        <HBox spacing="10" styleClass="top-bar" alignment="CENTER_LEFT">
+            <Label fx:id="userLabel" text="Logged in as: " styleClass="user-label"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Logout" onAction="#handleLogout"/>
+        </HBox>
+    </top>
+
+    <left>
+        <VBox spacing="8" styleClass="nav-panel" prefWidth="180">
+            <Label text="KnowledgeLMS 2.0" styleClass="nav-title"/>
+            <Separator/>
+            <Button text="Book Management    (Ctrl+B)" onAction="#showBooks" prefWidth="170"/>
+            <Button text="Member Management  (Ctrl+M)" onAction="#showMembers" prefWidth="170"/>
+            <Button text="Issue / Return      (Ctrl+T)" onAction="#showTransactions" prefWidth="170"/>
+            <Button fx:id="reportsButton" text="Reports             (Ctrl+R)" onAction="#showReports" prefWidth="170"/>
+            <Button fx:id="librariansButton" text="Librarians          (Ctrl+L)" onAction="#showLibrarians" prefWidth="170"/>
+            <Button text="My Account          (Ctrl+A)" onAction="#showAccount" prefWidth="170"/>
+        </VBox>
+    </left>
+
+    <center>
+        <StackPane fx:id="contentArea" styleClass="content-area">
+            <Label text="Welcome to KnowledgeLMS 2.0" styleClass="welcome-label"/>
+        </StackPane>
+    </center>
+
+</BorderPane>

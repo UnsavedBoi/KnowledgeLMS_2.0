@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="knowledgelms.controller.TransactionController" spacing="10" styleClass="page">
+    <Label text="Issue / Return Books" styleClass="page-title"/>
+    <Separator/>
+    <HBox spacing="10">
+        <Button fx:id="issueButton" text="Issue Book" onAction="#handleIssue"/>
+        <Button fx:id="returnButton" text="Return Book" onAction="#handleReturn"/>
+        <Button text="Active Issues" onAction="#handleActive"/>
+        <Button text="Overdue" onAction="#handleOverdue"/>
+    </HBox>
+    <TableView fx:id="txnTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="idCol" text="TxnID" prefWidth="60"/>
+            <TableColumn fx:id="memberCol" text="Member" prefWidth="150"/>
+            <TableColumn fx:id="bookCol" text="Book" prefWidth="220"/>
+            <TableColumn fx:id="issuedCol" text="Issued" prefWidth="100"/>
+            <TableColumn fx:id="dueCol" text="Due" prefWidth="100"/>
+            <TableColumn fx:id="statusCol" text="Status" prefWidth="90"/>
+            <TableColumn fx:id="fineCol" text="Fine" prefWidth="80"/>
+        </columns>
+        <placeholder><Label text="No transactions."/></placeholder>
+    </TableView>
+</VBox>
